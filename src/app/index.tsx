@@ -1,8 +1,9 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-interface DataProps {
+import { StyleSheet, Text, View } from "react-native";
+import CreateTodo from '../../components/create-todo';
+import ShowTodos from '../../components/show-todos';
+import { getTodos, saveTodos } from '../../services/todo.service';
+export interface DataProps {
   title: string,
   id: number | string
 }
@@ -11,31 +12,17 @@ export default function Index() {
   const [todo, setTodo] = useState<DataProps[]>([])
   const [error, setError] = useState(false)
   const [editId, setEditId] = useState<string | number | null>(null)
+  const [loading,setLoading]=useState(false)
   useEffect(() => {
-    loadTodos()
+    (async()=>{
+const saved=await getTodos()
+if (saved) setTodo(saved)
+  setLoading(true)
+    })()
   }, [])
-  const loadTodos = async () => {
-    try {
-      const storedTodos = await AsyncStorage.getItem("todos")
-      if (storedTodos !== null) {
-        setTodo(JSON.parse(storedTodos))
-
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  }
   useEffect(() => {
-    saveTodos()
-  }, [todo])
-  const saveTodos = async () => {
-    try {
-      await AsyncStorage.setItem("todos", JSON.stringify(todo))
-    } catch (error) {
-
-      console.log(error);
-    }
-  }
+   if (loading) saveTodos(todo)
+  }, [todo,loading])
   const addTodoHandler = () => {
     if (!text.trim()) {
       setError(true)
@@ -61,28 +48,12 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <Text style={styles.headingText}>Todo App</Text>
-      <View style={styles.todoContainer}>
-        <TextInput autoCapitalize="none"
-          numberOfLines={1} placeholderTextColor={error ? 'red' : '#aca6a6'} placeholder={error ? "please enter at last one charactor!" : "Enter todo ...."} style={[styles.todoInput, error && styles.errorMsg]} onChangeText={setText} value={text} />
-        <Pressable style={styles.todoBtn} onPress={addTodoHandler}>
-          <Text style={styles.todoText}>Add</Text>
-        </Pressable>
-      </View>
+      <CreateTodo text={text} error={error} setText={setText} onSubmit={addTodoHandler} editId={editId}/>
       <View style={styles.content}>
         {todo.length !== 0 ? (
           todo.map((data: DataProps) => {
             return (
-              <View key={data.id} style={styles.wrapper}>
-                <Text style={styles.wrapperText}>{data.title}</Text>
-                <View style={styles.actionContainer}>
-                  <TouchableOpacity onPress={() => deleteTodoHandler(data.id as string)}>
-                    <MaterialIcons name="delete-outline" size={30} color="rgb(204, 75, 75)" />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => editTodoHandler(data)}>
-                    <MaterialIcons name="edit" size={24} color="white" />
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <ShowTodos key={data.id} data={data} onDelete={deleteTodoHandler} onEdit={editTodoHandler}/>
             )
           })
         ) : (
@@ -102,58 +73,16 @@ const styles = StyleSheet.create({
     fontWeight: 500,
     textAlign: "center"
   },
-  todoContainer: {
-    marginTop: 14,
-    flexDirection: "row",
-    gap: 8
-  },
-  todoInput: {
-    borderColor: "#948d8d",
-    borderWidth: 1,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    flex: 1,
-    borderRadius: 8
-  },
-  todoBtn: {
-    backgroundColor: "#000",
-    paddingBlock: 10,
-    paddingInline: 20,
-    borderRadius: 8
-  },
-  todoText: {
-    color: "#fff"
-  },
+
   content: {
     marginTop: 10,
   },
-  wrapper: {
-    backgroundColor: "gray",
-    borderRadius: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    marginTop: 5,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
-  wrapperText: {
-    fontSize: 16,
-    fontWeight: 400,
-    color: "#fff",
-    maxWidth: "80%"
-  },
-  errorMsg: {
-    borderColor: "red",
-  },
+ 
   emptyState: {
     color: "#958d8d",
     textAlign: "center",
     fontSize: 18
   },
-  actionContainer: {
-    flexDirection: "row",
-    gap: 8
-  }
+ 
 
 });
